@@ -1,0 +1,8 @@
+.DS_Store
+*.zip
+tmp/
+node_modules/
+.env
+.env.*
+!.env.example
+zcli.apps.config.json

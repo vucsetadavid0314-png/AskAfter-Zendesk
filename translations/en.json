@@ -1,0 +1,8 @@
+{
+  "app": {
+    "name": "AskAfter",
+    "short_description": "Connect Zendesk with AskAfter customer feedback.",
+    "long_description": "Connect Zendesk with AskAfter to collect customer feedback based on ticket activity and view relevant feedback directly in Zendesk.",
+    "installation_instructions": "Install the AskAfter app, then connect your AskAfter account from the Zendesk ticket sidebar to complete the setup."
+  }
+}

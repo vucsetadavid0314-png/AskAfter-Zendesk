@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AskAfter</title>
+  <style>
+    :root {
+      color: #2f3941;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 12px;
+      background: #ffffff;
+    }
+
+    h1,
+    h2,
+    p,
+    dl,
+    dd {
+      margin: 0;
+    }
+
+    .app-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .app-mark {
+      display: grid;
+      width: 28px;
+      height: 28px;
+      place-items: center;
+      border-radius: 7px;
+      background: #17494d;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    h1 {
+      color: #1f2d33;
+      font-size: 18px;
+      line-height: 1.2;
+    }
+
+    .state {
+      padding: 14px;
+      border: 1px solid #d8dcde;
+      border-radius: 8px;
+      background: #f8f9f9;
+    }
+
+    .loading {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #49545c;
+    }
+
+    .spinner {
+      width: 16px;
+      height: 16px;
+      flex: 0 0 auto;
+      border: 2px solid #c2c8cc;
+      border-top-color: #17494d;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .error-state {
+      border-color: #e7b8b2;
+      background: #fff7f6;
+      color: #8c2a20;
+    }
+
+    .error-state h2 {
+      margin-bottom: 4px;
+      color: #681b14;
+      font-size: 14px;
+    }
+
+    .retry-button {
+      margin-top: 10px;
+      padding: 6px 10px;
+      border: 1px solid #8c2a20;
+      border-radius: 4px;
+      background: #ffffff;
+      color: #681b14;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 600;
+    }
+
+    .retry-button:focus-visible {
+      outline: 2px solid #1f73b7;
+      outline-offset: 2px;
+    }
+
+    .cards {
+      display: grid;
+      gap: 10px;
+    }
+
+    .card {
+      padding: 12px;
+      border: 1px solid #d8dcde;
+      border-radius: 8px;
+      background: #ffffff;
+    }
+
+    .card h2 {
+      margin-bottom: 8px;
+      color: #1f2d33;
+      font-size: 13px;
+      line-height: 1.2;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .details {
+      display: grid;
+      grid-template-columns: minmax(58px, auto) minmax(0, 1fr);
+      column-gap: 10px;
+      row-gap: 6px;
+    }
+
+    dt {
+      color: #68737d;
+    }
+
+    dd {
+      min-width: 0;
+      overflow-wrap: anywhere;
+      color: #2f3941;
+    }
+
+    dd.is-missing,
+    .empty-note {
+      color: #87929d;
+    }
+
+    .empty-note {
+      margin-bottom: 8px;
+      font-size: 12px;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .spinner {
+        animation: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main id="app">
+    <header class="app-header">
+      <span class="app-mark" aria-hidden="true">AA</span>
+      <h1>AskAfter</h1>
+    </header>
+
+    <div id="loading-state" class="state loading" role="status">
+      <span class="spinner" aria-hidden="true"></span>
+      <span>Loading ticket context&hellip;</span>
+    </div>
+
+    <div id="error-state" class="state error-state" role="alert" hidden>
+      <h2>Unable to load ticket context</h2>
+      <p>Refresh the ticket and try again. If the problem continues, verify that the app is running in the Support ticket sidebar.</p>
+      <button id="retry-button" class="retry-button" type="button">Try again</button>
+    </div>
+
+    <div id="content" class="cards" hidden>
+      <section class="card" aria-labelledby="ticket-heading">
+        <h2 id="ticket-heading">Ticket</h2>
+        <dl class="details">
+          <dt>ID</dt>
+          <dd id="ticket-id"></dd>
+          <dt>Subject</dt>
+          <dd id="ticket-subject"></dd>
+          <dt>Status</dt>
+          <dd id="ticket-status"></dd>
+        </dl>
+      </section>
+
+      <section class="card" aria-labelledby="agent-heading">
+        <h2 id="agent-heading">Agent</h2>
+        <p id="agent-empty" class="empty-note" hidden>No agent is assigned to this ticket.</p>
+        <dl class="details">
+          <dt>ID</dt>
+          <dd id="agent-id"></dd>
+          <dt>Name</dt>
+          <dd id="agent-name"></dd>
+          <dt>Email</dt>
+          <dd id="agent-email"></dd>
+        </dl>
+      </section>
+
+      <section class="card" aria-labelledby="customer-heading">
+        <h2 id="customer-heading">Customer</h2>
+        <dl class="details">
+          <dt>ID</dt>
+          <dd id="customer-id"></dd>
+          <dt>Name</dt>
+          <dd id="customer-name"></dd>
+          <dt>Email</dt>
+          <dd id="customer-email"></dd>
+        </dl>
+      </section>
+
+      <section class="card" aria-labelledby="organization-heading">
+        <h2 id="organization-heading">Organization</h2>
+        <p id="organization-empty" class="empty-note" hidden>No organization is linked to this ticket.</p>
+        <dl class="details">
+          <dt>ID</dt>
+          <dd id="organization-id"></dd>
+          <dt>Name</dt>
+          <dd id="organization-name"></dd>
+        </dl>
+      </section>
+    </div>
+  </main>
+
+  <script src="https://static.zdassets.com/zendesk_app_framework_sdk/2.0/zaf_sdk.min.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      var client;
+      var resizeTimer;
+      var paths = [
+        'ticket.id',
+        'ticket.subject',
+        'ticket.status',
+        'ticket.assignee.user',
+        'ticket.requester',
+        'ticket.organization'
+      ];
+
+      function setValue(elementId, value) {
+        var element = document.getElementById(elementId);
+        var isMissing = value === null || value === undefined || value === '';
+
+        element.textContent = isMissing ? 'Not available' : String(value);
+        element.classList.toggle('is-missing', isMissing);
+      }
+
+      function resizeApp() {
+        if (!client) {
+          return;
+        }
+
+        window.requestAnimationFrame(function () {
+          var appHeight = document.getElementById('app').getBoundingClientRect().height;
+          client.invoke('resize', {
+            width: '100%',
+            height: Math.ceil(appHeight + 24) + 'px'
+          }).catch(function () {
+            // Resizing is best-effort and must not prevent the context from rendering.
+          });
+        });
+      }
+
+      function handleWindowResize() {
+        window.clearTimeout(resizeTimer);
+        resizeTimer = window.setTimeout(resizeApp, 100);
+      }
+
+      function showLoading() {
+        document.getElementById('loading-state').hidden = false;
+        document.getElementById('error-state').hidden = true;
+        document.getElementById('content').hidden = true;
+        resizeApp();
+      }
+
+      function showError() {
+        document.getElementById('loading-state').hidden = true;
+        document.getElementById('error-state').hidden = false;
+        document.getElementById('content').hidden = true;
+        document.getElementById('retry-button').hidden = !client;
+        resizeApp();
+      }
+
+      function renderContext(data) {
+        var agent = data['ticket.assignee.user'];
+        var requester = data['ticket.requester'];
+        var organization = data['ticket.organization'];
+
+        setValue('ticket-id', data['ticket.id']);
+        setValue('ticket-subject', data['ticket.subject']);
+        setValue('ticket-status', data['ticket.status']);
+
+        setValue('agent-id', agent && agent.id);
+        setValue('agent-name', agent && agent.name);
+        setValue('agent-email', agent && agent.email);
+        document.getElementById('agent-empty').hidden = Boolean(agent);
+
+        setValue('customer-id', requester && requester.id);
+        setValue('customer-name', requester && requester.name);
+        setValue('customer-email', requester && requester.email);
+
+        setValue('organization-id', organization && organization.id);
+        setValue('organization-name', organization && organization.name);
+        document.getElementById('organization-empty').hidden = Boolean(organization);
+
+        document.getElementById('loading-state').hidden = true;
+        document.getElementById('error-state').hidden = true;
+        document.getElementById('content').hidden = false;
+        resizeApp();
+      }
+
+      function handleContext(data) {
+        if (!data || (data.errors && Object.keys(data.errors).length > 0)) {
+          showError();
+          return;
+        }
+
+        renderContext(data);
+      }
+
+      function loadContext() {
+        showLoading();
+        client.get(paths).then(handleContext).catch(showError);
+      }
+
+      document.getElementById('retry-button').addEventListener('click', function () {
+        if (client) {
+          loadContext();
+        }
+      });
+
+      if (typeof ZAFClient === 'undefined') {
+        showError();
+        return;
+      }
+
+      try {
+        client = ZAFClient.init();
+        client.on('app.activated', resizeApp);
+        window.addEventListener('resize', handleWindowResize);
+        loadContext();
+      } catch (error) {
+        showError();
+      }
+    }());
+  </script>
+</body>
+</html>

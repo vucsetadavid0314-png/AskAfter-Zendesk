@@ -205,7 +205,9 @@ and `deploy/staging/{runtime.env.example,provider-access.caddy,bootstrap.sql}`.
 No backend mutation or logging implementation changes. Existing structured
 broker, settings/reconciliation and event logs remain the diagnostic source;
 never record secrets, OAuth values or raw customer/event payloads.
-Version is PATCH `0.1.1` for the staging configuration correction. Future production release uses an explicit reviewed edit of this
+Version is `2.0.0`: the staging configuration of the V2 integration (Core-hosted
+rule automations), maintained on `main`. It supersedes the unreleased `0.1.1`
+staging package. Future production release uses an explicit reviewed edit of this
 same manifest, its tests and matching provider/Core configuration; no parallel
 production configuration is maintained now.
 

@@ -14,6 +14,11 @@ test("the manifest exposes a canonical AskAfter Zendesk SemVer", () => {
   assert.notEqual(manifest.version, manifest.frameworkVersion);
 });
 
+test("the manifest is on the V2 integration line", () => {
+  // A MAJOR bump is deliberate; update this line check with it.
+  assert.equal(manifest.version.split(".")[0], "2");
+});
+
 test("the development app defaults to signed staging Core locations", () => {
   const { nav_bar: navBar, ticket_sidebar: ticketSidebar } =
     manifest.location.support;

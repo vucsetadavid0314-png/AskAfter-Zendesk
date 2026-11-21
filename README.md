@@ -20,6 +20,10 @@ The manifest's `frameworkVersion` is the Zendesk Apps Framework version. It is
 platform metadata and must not be used as, or changed alongside, the AskAfter
 Zendesk product version unless Zendesk itself requires that framework change.
 
+The current version is `2.0.0`, the V2 integration (Core-hosted rule
+automations). It is developed on `main`; there is no separate v2 branch. Its
+MAJOR `2` is unrelated to `frameworkVersion` `2.0`.
+
 To print the application identity directly from the canonical source:
 
 ```sh
@@ -30,10 +34,10 @@ node -p '"AskAfter Zendesk " + require("./manifest.json").version'
 
 - PATCH: bug fixes and internal corrections without meaningful feature growth.
 - MINOR: new backward-compatible product functionality.
-- MAJOR: intentionally breaking public or integration contracts after stable
-  versioning.
-- Below 1.0, normal features bump MINOR, fixes bump PATCH, and breaking
-  architectural changes may bump MINOR when called out in release notes.
+- MAJOR: intentionally breaking public or integration contracts. A MAJOR bump
+  also updates the version-line check in `tests/manifest.test.mjs`.
+- The earlier 0.x releases bumped MINOR for features and breaking architectural
+  changes; that rule no longer applies from 2.0.0.
 
 To bump the app, edit only `manifest.json`'s `version` field, then run the
 validation commands below. Do not add a second version file or copy the version
@@ -42,8 +46,8 @@ but tagging is not part of the normal version edit.
 
 ## Validation
 
-The local dependency-free contract test validates the canonical version format,
-keeps it distinct from the Zendesk framework version, and protects the required
+The local dependency-free contract test validates the canonical version format
+and its current MAJOR line (2.x), keeps it distinct from the Zendesk framework version, and protects the required
 signed Core-hosted locations:
 
 ```sh

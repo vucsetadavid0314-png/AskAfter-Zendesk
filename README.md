@@ -4,6 +4,12 @@ This directory contains the private Zendesk app package definition for AskAfter.
 Zendesk loads the ticket-sidebar and administration interfaces from signed,
 Core-hosted locations declared in `manifest.json`.
 
+The existing private development app defaults to **AskAfter staging** at
+`https://app.staging.askafter.io`. Use the current Zendesk development account
+and update the existing app; no second app, account, environment selector or
+parallel production build is needed. See [STAGING.md](STAGING.md) for the exact
+OAuth callbacks, existing webhook/trigger transition and manual smoke test.
+
 ## Application version
 
 `manifest.json`'s `version` field is the single canonical source for the
@@ -44,6 +50,10 @@ signed Core-hosted locations:
 node --test tests/manifest.test.mjs
 ```
 
+The tests also reject non-staging AskAfter URLs in the manifest, assets and
+translations. There is no compilation step, package manager dependency or
+separate build script in this manifest-only repository.
+
 When Zendesk ZCLI is installed and authenticated, validate the app manifest with:
 
 ```sh
@@ -65,6 +75,12 @@ Zendesk-side startup logger in this manifest-only package.
 
 ## Packaging and release
 
+Package directly from this directory: `manifest.json` is the single staging
+configuration. The previous `dist/staging` / `dist/production` outputs and
+environment build script have been removed; do not use old generated copies.
+`.zcliignore` excludes old ZIPs, documentation/tests and local configuration
+from the archive produced by the existing ZCLI packager.
+
 `AskAfter-Zendesk.zip` is an existing generated archive that predates the
 current source version. It is stale, is not a version source, and must not be
 uploaded. Do not edit it by hand.
@@ -76,6 +92,19 @@ Zendesk ZCLI from this directory:
 zcli apps:package .
 ```
 
+Review the generated archive, then manually **update the existing private
+development app** in the current Zendesk account. Preserve its app ID; do not
+upload a second app or use the stale archive. Packaging does not deploy.
+
 Do not run the packaging command merely to validate a source change. Review the
 new archive and upload it through the intended Zendesk release workflow only
 when a release is authorized.
+
+## Future production release
+
+A later production release can change this same manifest's hosted URLs and
+author website to the approved production integration origin, adjust the URL
+contract tests, and configure the corresponding Core deployment and provider
+callbacks. No runtime environment switch or second configuration is needed
+until there is an actual production release requirement. The current checkout
+and every package built from it target staging only.

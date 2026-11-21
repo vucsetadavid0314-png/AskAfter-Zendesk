@@ -1,0 +1,9 @@
+**/*.zip
+README.md
+STAGING.md
+tests/**
+scripts/**
+dist/**
+node_modules/**
+zcli.apps.config.json
+.env*

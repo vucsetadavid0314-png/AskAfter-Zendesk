@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import test from "node:test";
 
 const manifestUrl = new URL("../manifest.json", import.meta.url);
@@ -14,17 +14,42 @@ test("the manifest exposes a canonical AskAfter Zendesk SemVer", () => {
   assert.notEqual(manifest.version, manifest.frameworkVersion);
 });
 
-test("the manifest retains the signed Core-hosted locations", () => {
+test("the development app defaults to signed staging Core locations", () => {
   const { nav_bar: navBar, ticket_sidebar: ticketSidebar } =
     manifest.location.support;
 
   assert.deepEqual(ticketSidebar, {
-    url: "https://askafter.io/connectors/zendesk/bootstrap",
+    url: "https://app.staging.askafter.io/connectors/zendesk/bootstrap",
     signed: true,
     flexible: true,
   });
   assert.deepEqual(navBar, {
-    url: "https://askafter.io/connectors/zendesk/admin/bootstrap",
+    url: "https://app.staging.askafter.io/connectors/zendesk/admin/bootstrap",
     signed: true,
   });
+  assert.equal(manifest.private, true);
+  assert.equal(manifest.author.url, "https://app.staging.askafter.io");
+});
+
+async function packageFiles(directory) {
+  const entries = await readdir(directory, { withFileTypes: true });
+  const files = await Promise.all(entries.filter((entry) => !entry.name.startsWith(".")).map((entry) => {
+    const file = new URL(entry.name + (entry.isDirectory() ? "/" : ""), directory);
+    return entry.isDirectory() ? packageFiles(file) : [file];
+  }));
+  return files.flat();
+}
+
+test("all AskAfter URLs in app package inputs use staging", async () => {
+  const files = [
+    manifestUrl,
+    ...await packageFiles(new URL("../assets/", import.meta.url)),
+    ...await packageFiles(new URL("../translations/", import.meta.url)),
+  ];
+  for (const file of files) {
+    const content = await readFile(file, "utf8");
+    for (const [url] of content.matchAll(/https?:\/\/(?:[a-z0-9-]+\.)*askafter\.io\b/gi)) {
+      assert.equal(new URL(url).origin, "https://app.staging.askafter.io", file.pathname);
+    }
+  }
 });

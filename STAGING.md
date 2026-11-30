@@ -2,15 +2,28 @@
 
 ## Current development configuration
 
-The existing, unpublished AskAfter private app and the current Zendesk account
-are development resources. Update that same app in that same account. Keep the
-app name `AskAfter` and its app/installation IDs; a second account or app is not
-required. `manifest.json` is the sole app configuration and defaults to staging.
-There is no environment build script, parallel production build, URL app setting
-or Zendesk-side credential store. The previous `dist/` outputs are obsolete.
+Since `2.2.0`, `manifest.json` is the public Marketplace app on the production
+origin. Internal staging uses a generated private copy:
 
-The two signed manifest locations and author website use
-`https://app.staging.askafter.io`. `assets/iframe.html` is an unused local context
+```sh
+node scripts/staging-package.mjs   # writes tmp/staging (private: true, staging URLs)
+zcli apps:validate tmp/staging
+zcli apps:package tmp/staging
+```
+
+The existing, unpublished AskAfter private app and the current Zendesk account
+are development resources. Update that same app in that same account with the
+`tmp/staging` archive. Keep the app name `AskAfter` and its app/installation
+IDs; a second account or app is not required. Staging Core keeps
+`ZENDESK_APP_ID` = that private app's ID and leaves `ZENDESK_MARKETPLACE_*`
+unset. There is no URL app setting or Zendesk-side credential store. The
+previous `dist/` outputs are obsolete. Two independent Zendesk accounts cannot be
+tested on staging (a private app installs only in its own account); that
+acceptance runs on the Marketplace Preview app (Core
+`docs/zendesk/MARKETPLACE-RELEASE.md`).
+
+In the generated staging copy, the two signed manifest locations and author
+website use `https://app.staging.askafter.io`. `assets/iframe.html` is an unused local context
 demo; the actual sidebar and Settings UI are hosted by Core. Settings requests
 use the iframe's own origin, so the staging hosted admin manages the staging
 integration. Tenant and integration IDs are resolved by the existing broker;
@@ -160,10 +173,10 @@ The staging manifest alone cannot verify private runtime/database configuration.
 Source checks and packaging commands, from this repository:
 
 ```sh
-node --test tests/manifest.test.mjs
-node --check tests/manifest.test.mjs
-zcli apps:validate .
-zcli apps:package .
+node --test tests/*.test.mjs
+node scripts/staging-package.mjs
+zcli apps:validate tmp/staging
+zcli apps:package tmp/staging
 ```
 
 This manifest-only package has no compilation step. ZCLI validation/packaging
@@ -254,8 +267,8 @@ package keeps `defaultLocale: "en"` and includes both `translations/en.json` and
 `translations/hu.json`. These files supply app/installation metadata; they do not
 translate the remote Core interface. See Core's `docs/zendesk/LOCALIZATION.md`.
 
-Package from this repository's root with `zcli apps:validate .` and
-`zcli apps:package .`. Inspect the fresh archive for the exact staging manifest,
+Package the staging copy with `zcli apps:validate tmp/staging` and
+`zcli apps:package tmp/staging`. Inspect the fresh archive for the exact staging manifest,
 both translation files, and only manifest/assets/translations inputs. The old
 root ZIP is not a release source. A ZIP emitted before an authentication failure
 is locally inspectable but has not passed Zendesk validation. No upload or app

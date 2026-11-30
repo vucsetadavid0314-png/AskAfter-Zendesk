@@ -3,23 +3,23 @@
   "author": {
     "name": "AskAfter",
     "email": "support@askafter.io",
-    "url": "https://app.staging.askafter.io"
+    "url": "https://askafter.io"
   },
   "defaultLocale": "en",
-  "private": true,
+  "private": false,
   "location": {
     "support": {
       "ticket_sidebar": {
-        "url": "https://app.staging.askafter.io/connectors/zendesk/bootstrap",
+        "url": "https://askafter.io/connectors/zendesk/bootstrap",
         "signed": true,
         "flexible": true
       },
       "nav_bar": {
-        "url": "https://app.staging.askafter.io/connectors/zendesk/admin/bootstrap",
+        "url": "https://askafter.io/connectors/zendesk/admin/bootstrap",
         "signed": true
       }
     }
   },
-  "version": "2.1.0",
+  "version": "2.2.0",
   "frameworkVersion": "2.0"
 }

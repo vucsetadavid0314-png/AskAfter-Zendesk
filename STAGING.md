@@ -244,3 +244,20 @@ production configuration is maintained now.
   `tmp/app-20261114230431035.zip` (manifest, assets, translations only;
   staging-only AskAfter URLs). No app upload, OAuth-client, webhook or trigger
   change was performed.
+
+## English/Hungarian app UI
+
+The Core-hosted sidebar and administration UI resolve the current Zendesk user's
+`currentUser.locale` through the existing ZAF client. Hungarian language variants
+use Hungarian; other, missing, invalid or failed locale reads use English. The
+package keeps `defaultLocale: "en"` and includes both `translations/en.json` and
+`translations/hu.json`. These files supply app/installation metadata; they do not
+translate the remote Core interface. See Core's `docs/zendesk/LOCALIZATION.md`.
+
+Package from this repository's root with `zcli apps:validate .` and
+`zcli apps:package .`. Inspect the fresh archive for the exact staging manifest,
+both translation files, and only manifest/assets/translations inputs. The old
+root ZIP is not a release source. A ZIP emitted before an authentication failure
+is locally inspectable but has not passed Zendesk validation. No upload or app
+update is implied. Verify private Admin Center metadata with English and
+Hungarian administrators in the authorized Zendesk test account before release.

@@ -1,8 +1,8 @@
 {
   "app": {
     "name": "AskAfter",
-    "short_description": "Connect Zendesk with AskAfter customer feedback.",
-    "long_description": "Connect Zendesk with AskAfter to collect customer feedback based on ticket activity and view relevant feedback directly in Zendesk.",
-    "installation_instructions": "Install the AskAfter app, then connect your AskAfter account from the Zendesk ticket sidebar to complete the setup."
+    "short_description": "Send CSAT surveys and see customer feedback in Zendesk Support.",
+    "long_description": "AskAfter helps support teams collect customer feedback after a support interaction and see the results alongside the original ticket in Zendesk Support.\n\n### What you can do\n\n- Send a feedback survey when a ticket matches your rules, for example when it is marked as solved.\n- Choose the survey and email template for each automation. Set a minimum interval between surveys sent to the same customer.\n- See ratings and comments in the Zendesk ticket sidebar.\n- Check the sending log to see what triggered a survey, whether it was sent, or why it was skipped.\n\n### Zendesk data and privacy\n\nAskAfter uses Zendesk ticket events and ticket details to evaluate your automation rules. It uses the requester's contact details to send the survey. Survey responses are stored in AskAfter and linked to the source ticket so authorized agents can view the feedback in Zendesk.\n\n[AskAfter Privacy Notice](https://askafter.io/hu/adatkezeles)",
+    "installation_instructions": "You’ll need a Zendesk administrator account and access to an AskAfter workspace where you can manage integrations.\n\n1. Click **Install** on the Marketplace page and choose your Zendesk account.\n2. In Zendesk Support, open **AskAfter** from the navigation bar and click **Connect**.\n3. Sign in to AskAfter, select your workspace, and follow the authorization prompts.\n4. Create an automation, choose a survey and an email template, and set a rule, for example to send the survey when a ticket is marked as solved. Click **Publish**.\n5. Use a test ticket with a recipient address you can access. Trigger the automation and check the sending log to confirm the result.\n\nFor help, contact support@askafter.io."
   }
 }

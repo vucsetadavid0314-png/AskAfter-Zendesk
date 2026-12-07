@@ -36,17 +36,23 @@ All AskAfter paths below have the base **`https://app.staging.askafter.io`**:
 | Signed sidebar entry | `POST /connectors/zendesk/bootstrap` |
 | Signed Settings entry | `POST /connectors/zendesk/admin/bootstrap` |
 | Hosted sidebar / Settings | `GET /connectors/zendesk`, `GET /connectors/zendesk/admin` |
-| Settings read/provision / save | `POST` / `PUT /connectors/zendesk/api/settings` |
-| Reconciliation report | `POST /connectors/zendesk/api/settings/reconciliation` |
+| V2 Automations (draft, publish, test, versions) | `/connectors/zendesk/api/automations/*` |
 | Other embedded APIs | `/connectors/zendesk/api/*` (same origin, broker authenticated) |
 | AskAfter connect start / consent | `GET /connectors/zendesk/oauth/start`, `GET /oauth/authorize` |
 | AskAfter connector callback | `GET /connectors/zendesk/oauth/callback` |
 | Connector token / revoke APIs | `POST /api/oauth/token`, `POST /api/oauth/revoke` |
 | Admin authority start / callback | `GET /connectors/zendesk/admin/authority/start`, `GET /connectors/zendesk/admin/authority/callback` |
 | Runtime API start / callback | `GET /connectors/zendesk/admin/runtime-api/start`, `GET /connectors/zendesk/admin/runtime-api/callback` |
-| Resolved-ticket webhook | `POST /api/integrations/zendesk/ticket-events` |
-| Native comment webhook | `POST /api/integrations/zendesk/comment-events` |
-| Disconnect / canonical feedback | `POST /connectors/zendesk/disconnect`, `GET /api/v1/feedback` |
+| Managed V2 webhook | `POST /api/integrations/zendesk/ticket-events` |
+| Native comment webhook (same V2-only handler) | `POST /api/integrations/zendesk/comment-events` |
+| Disconnect / sidebar feedback | `POST /connectors/zendesk/disconnect`, `GET /connectors/zendesk/api/feedback` |
+
+Since Core 0.57.0 (ASK-197) the V1 settings/eligibility/event-delivery routes
+(`/connectors/zendesk/api/settings`, `/settings/reconciliation`,
+`/event-delivery`, `/eligibility`) and the canonical `/api/v1/*` API no longer
+exist. The sidebar reads feedback in-process; both webhook routes accept only
+the managed V2 webhook. A delivery for an integration without a V2 automation
+group is answered `202 {"outcome":"not_eligible"}` and is not stored.
 
 The hosted broker exchanges/revokes AskAfter credentials through existing
 server-side RPCs. Token APIs are not Zendesk app settings. Zendesk-issued OAuth
@@ -64,19 +70,11 @@ change or deployment is performed by changing the repository.
 | Existing private app | Update the package in place; preserve app and installation IDs. Both signed URLs become staging URLs. |
 | Existing development admin-authority OAuth client | Set its redirect URI to `https://app.staging.askafter.io/connectors/zendesk/admin/authority/callback`; retain `users:read`. |
 | Existing separate development runtime OAuth client | Set its redirect URI to `https://app.staging.askafter.io/connectors/zendesk/admin/runtime-api/callback`. Its Allowed scopes must permit `read` (ASK-146 history) and `webhooks:write` (V2 provisioning); Core requests exactly `read` or `read webhooks:write`. |
-| `AskAfter — Event delivery` | Reuse its ID. Settings save refreshes bearer auth and repairs its endpoint to the staging ticket-events URL above. Subscription remains `conditional_ticket_events`. |
-| `AskAfter — Reply event delivery` | Reuse its ID. Settings save refreshes bearer auth, repairs its endpoint to the staging comment-events URL above and sets its enabled state for the selected mode. Subscription remains `zen:event-type:ticket.comment_added`. |
-| `AskAfter — Ticket solved`, `AskAfter — Ticket created`, `AskAfter — Ticket status changed` | Reuse matching IDs; reconciliation updates actions/conditions and active state to the staging Settings selection. Trigger actions reference the reused shared webhook ID. |
-| Legacy `AskAfter — Public agent reply` trigger | Existing reconciliation disables it after the reply-webhook step succeeds; it is not deleted. |
+| `AskAfter V2 <owner key>` webhook | Created/repaired by Core when an automation is published (see below). Do not create it by hand. |
+| Legacy V1 resources: `AskAfter — Event delivery`, `AskAfter — Reply event delivery`, the `AskAfter — Ticket solved/created/status changed` and `AskAfter — Public agent reply` triggers | No longer managed by Core since 0.57.0 (ASK-197). Their deliveries are acknowledged with `202 not_eligible` and dropped. Deactivate them (or delete after inventory); do not repair or reuse them. |
 
-Reconciliation matches exact webhook names and fixed trigger titles, not the
-app ID. Inventory IDs, names, subscriptions and endpoints before the switch.
-Do not rename these resources or manually create staging-prefixed copies.
-If duplicate exact names or renamed legacy copies already exist, resolve their
-ownership and trigger references before Save: reconciliation uses the first
-exact match and does not deduplicate existing resources. Unrelated resources
-are left alone. Missing required resources are created by the existing flow;
-existing matching ones are updated, not duplicated.
+Inventory IDs, names, subscriptions and endpoints before the switch. Unrelated
+resources are left alone.
 
 ### Core 0.49.0 rule automations (ASK-149..158)
 
@@ -157,18 +155,13 @@ The staging manifest alone cannot verify private runtime/database configuration.
    with a staging AskAfter login and select a staging test tenant. Complete
    fresh AskAfter consent and Zendesk authority/runtime grants as needed.
    Existing AskAfter-environment bindings do not transfer to staging.
-6. Open Settings, select the staging Survey/configuration and Save. Existing
-   Core/ZAF reconciliation performs the documented webhook/trigger updates.
-   Verify webhook IDs have not changed, URLs use staging, trigger actions point
-   at the intended existing webhook and no duplicate resources were created.
-7. Reactivate the shared event-delivery webhook after a successful Save and
-   destination check: reconciliation repairs its URL/authentication but does
-   **not** reactivate an existing suspended shared webhook. The reply webhook's
-   active state is reconciled from the selected feedback mode. Keep unused
-   delivery paths disabled.
-8. If Save reports that Core saved but Zendesk reconciliation failed, keep
-   delivery suspended, correct the failure and retry Save. Do not create a new
-   app/webhook as a workaround. Reconciliation is designed to be repeatable.
+6. Open Settings → Automations, configure and publish an automation. Core
+   creates/repairs the managed `AskAfter V2 <owner key>` webhook on the staging
+   ticket-events URL. Verify its URL uses staging and no duplicate was created.
+7. Keep the legacy V1 webhooks and triggers (expected-change table) inactive;
+   Core no longer reconciles or processes them.
+8. If publication stays pending or fails, correct the cause and publish again.
+   Do not create a new app/webhook as a workaround.
 
 Source checks and packaging commands, from this repository:
 
@@ -195,12 +188,12 @@ and [ZCLI packaging/update commands](https://developer.zendesk.com/documentation
 ## Smoke test
 
 Test signed sidebar/admin bootstrap and ZAF initialization, then AskAfter consent,
-both Zendesk grant callbacks and Settings load/save. Browser AskAfter requests
+both Zendesk grant callbacks and Settings load/publish. Browser AskAfter requests
 must stay on `app.staging.askafter.io`; Settings must show the staging tenant's
-Surveys and integration configuration. Test a synthetic resolved ticket and,
-in a separate mode, a public staff reply. Verify staging connector logs and
+Surveys and automations. Test a synthetic solved ticket and a public staff reply
+against a published automation. Verify staging operation logs and
 feedback/survey results with controlled recipients; staging providers are real.
-Repeat Save and confirm stable webhook/trigger IDs and resource counts.
+Publish again and confirm the managed webhook ID and resource counts are stable.
 Test disconnect/reconnect and non-admin denial of privileged Settings changes.
 
 Browser pages, assets and OAuth callbacks remain VPN-only. The existing Caddy
@@ -212,11 +205,11 @@ and token/revoke. Do not expand public access. Test denial outside VPN separatel
 The sibling Core repository supplies the existing behavior:
 `docs/ZENDESK_CONNECTOR.md`, `docs/CONNECTOR_AUTHORIZATION.md`,
 `src/app/connectors/zendesk/`, `src/lib/platform-urls/`,
-`src/features/integrations/providers/zendesk/{automation-templates,reconciliation}.ts`,
+`src/features/integrations/providers/zendesk/reconciliation.ts` (V2 webhook only),
 and `deploy/staging/{runtime.env.example,provider-access.caddy,bootstrap.sql}`.
 
 No backend mutation or logging implementation changes. Existing structured
-broker, settings/reconciliation and event logs remain the diagnostic source;
+broker, automation/operation and event logs remain the diagnostic source;
 never record secrets, OAuth values or raw customer/event payloads.
 Version is `2.0.0`: the staging configuration of the V2 integration (Core-hosted
 rule automations), maintained on `main`. It supersedes the unreleased `0.1.1`
